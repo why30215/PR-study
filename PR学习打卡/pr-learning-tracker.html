@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PR 从0到精通 · B站教程跟学 · AI检测打卡</title>
+<style>
+  :root {
+    --bg: #0b0b12; --card: #16162a; --card2: #1e1e38;
+    --text: #e0e0f0; --text2: #8888aa; --accent: #7c5cfc;
+    --accent2: #5cacfc; --green: #4cdb7c; --orange: #fca85c;
+    --red: #fc5c6c; --border: #2a2a44; --radius: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6;
+  }
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 260px; background: var(--card); border-right: 1px solid var(--border);
+    padding: 20px 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0; z-index: 10;
+  }
+  .sidebar-logo { padding: 0 20px 20px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .sidebar-logo h2 { font-size: 1.1rem; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .sidebar-logo .sub { font-size: 0.75rem; color: var(--text2); margin-top: 2px; }
+  .sidebar-group { padding: 4px 0; }
+  .sidebar-group-title {
+    padding: 8px 20px; font-size: 0.72rem; color: var(--text2); text-transform: uppercase; letter-spacing: 1px;
+    font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  }
+  .sidebar-group-title:hover { color: var(--text); }
+  .sidebar-group-title .done-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+  .sidebar-group-title .done-dot.all-done { background: var(--green); }
+  .sidebar-group-title .done-dot.partial { background: var(--orange); }
+  .sidebar-ep { display: none; }
+  .sidebar-group.open .sidebar-ep { display: block; }
+  .sidebar-ep a {
+    display: flex; align-items: center; gap: 8px; padding: 5px 20px 5px 32px;
+    font-size: 0.78rem; color: var(--text2); text-decoration: none; cursor: pointer; transition: all 0.15s;
+  }
+  .sidebar-ep a:hover { color: var(--text); background: var(--card2); }
+  .sidebar-ep a.active { color: var(--accent2); background: rgba(92,172,252,0.08); border-right: 2px solid var(--accent2); }
+  .sidebar-ep a .ep-check { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--border); flex-shrink: 0; font-size: 0.6rem; display: flex; align-items: center; justify-content: center; }
+  .sidebar-ep a.done .ep-check { background: var(--green); border-color: var(--green); color: #fff; }
+
+  .main { flex: 1; overflow-y: auto; padding: 24px 32px; max-width: 1100px; }
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: center; }
+  .stat-box .val { font-size: 1.6rem; font-weight: 700; }
+  .stat-box .val.accent { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat-box .lbl { font-size: 0.75rem; color: var(--text2); margin-top: 2px; }
+
+  .total-progress {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 16px;
+  }
+  .total-progress .ring {
+    width: 60px; height: 60px; border-radius: 50%; flex-shrink: 0;
+    background: conic-gradient(var(--accent) var(--pct), var(--border) var(--pct));
+    display: flex; align-items: center; justify-content: center;
+  }
+  .total-progress .ring-inner {
+    width: 46px; height: 46px; border-radius: 50%; background: var(--card);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem;
+  }
+  .total-progress .info { flex: 1; }
+  .total-progress .info .title { font-weight: 600; margin-bottom: 4px; }
+  .total-progress .info .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .total-progress .info .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 3px; transition: width 0.4s; }
+
+  .group-section { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; }
+  .group-header { display: flex; align-items: center; gap: 10px; padding: 14px 20px; cursor: pointer; user-select: none; transition: background 0.15s; }
+  .group-header:hover { background: var(--card2); }
+  .group-header .g-icon { font-size: 1.2rem; flex-shrink: 0; }
+  .group-header .g-info { flex: 1; }
+  .group-header .g-name { font-weight: 600; font-size: 1rem; }
+  .group-header .g-desc { font-size: 0.75rem; color: var(--text2); }
+  .group-header .g-count { font-size: 0.78rem; color: var(--text2); flex-shrink: 0; }
+  .group-header .g-chevron { color: var(--text2); transition: transform 0.3s; font-size: 0.75rem; }
+  .group-section.open .g-chevron { transform: rotate(180deg); }
+  .group-body { display: none; }
+  .group-section.open .group-body { display: block; }
+
+  .ep-card { border-top: 1px solid var(--border); padding: 16px 20px; scroll-margin-top: 20px; }
+  .ep-card.current-ep { background: rgba(124,92,252,0.06); }
+  .ep-header { display: flex; align-items: flex-start; gap: 12px; }
+  .ep-num { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: var(--card2); color: var(--text2); }
+  .ep-card.done .ep-num { background: var(--green); color: #000; }
+  .ep-title-section { flex: 1; }
+  .ep-title-section .ep-title { font-weight: 600; font-size: 0.92rem; }
+  .ep-title-section .ep-meta { font-size: 0.72rem; color: var(--text2); margin-top: 2px; }
+  .ep-actions { display: flex; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
+
+  .btn {
+    padding: 6px 14px; border-radius: 18px; border: 1px solid var(--border);
+    background: var(--card2); color: var(--text); cursor: pointer; font-size: 0.78rem;
+    transition: all 0.2s; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { border-color: var(--accent); color: #fff; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #6a4aee; }
+  .btn.hd { background: #c0392b; border-color: #e74c3c; color: #fff; font-weight: 600; }
+  .btn.hd:hover { background: #e74c3c; }
+  .btn.success { background: var(--green); border-color: var(--green); color: #000; font-weight: 600; }
+  .btn.danger { border-color: transparent; background: transparent; color: var(--text2); }
+  .btn.danger:hover { color: var(--red); border-color: var(--red); background: transparent; }
+  .btn:disabled { opacity: 0.4; pointer-events: none; }
+
+  .video-wrap { position: relative; padding-top: 56.25%; border-radius: 8px; overflow: hidden; background: #000; }
+  .video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  .native-player { display: none; background: #000; border-radius: 8px; overflow: hidden; position: relative; }
+  .native-player video { width: 100%; display: block; }
+  .native-player .native-info { padding: 8px 14px; font-size: 0.78rem; background: var(--card2); }
+  .native-player audio { display: none; }
+
+  .player-loading { display: none; align-items: center; justify-content: center; gap: 8px; padding: 20px; background: var(--card2); border-radius: 8px; color: var(--accent2); font-size: 0.85rem; }
+
+  .quality-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--card2); border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; font-size: 0.82rem; flex-wrap: wrap; }
+
+  .upload-zone { border: 2px dashed var(--border); border-radius: 8px; padding: 20px; text-align: center; cursor: pointer; transition: all 0.2s; }
+  .upload-zone:hover { border-color: var(--accent); background: rgba(124,92,252,0.04); }
+  .upload-zone input { display: none; }
+  .upload-zone .uz-icon { font-size: 1.8rem; margin-bottom: 6px; }
+  .upload-zone .uz-text { font-size: 0.82rem; color: var(--text2); }
+  .upload-zone .uz-hint { font-size: 0.7rem; color: var(--text2); margin-top: 4px; }
+
+  .ai-result { margin-top: 10px; padding: 12px; border-radius: 8px; display: none; align-items: center; gap: 10px; }
+  .ai-result.show { display: flex; }
+  .ai-result.checking { background: rgba(252,168,92,0.1); border: 1px solid rgba(252,168,92,0.3); }
+  .ai-result.pass { background: rgba(76,219,124,0.1); border: 1px solid rgba(76,219,124,0.3); }
+  .ai-result.fail { background: rgba(252,92,108,0.1); border: 1px solid rgba(252,92,108,0.3); }
+  .ai-result img { width: 80px; height: 60px; object-fit: cover; border-radius: 4px; }
+  .ai-result .ai-info { flex: 1; }
+  .ai-result .ai-title { font-weight: 600; font-size: 0.85rem; }
+  .ai-result .ai-detail { font-size: 0.72rem; color: var(--text2); }
+  .proof-thumb { width: 100%; max-width: 240px; border-radius: 6px; margin-top: 6px; display: none; }
+  .proof-thumb.show { display: block; }
+
+  .login-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 0.78rem; cursor: pointer; border: 1px solid var(--border); background: var(--card2); color: var(--text2); transition: all 0.2s; }
+  .login-badge:hover { border-color: var(--accent); color: #fff; }
+  .login-badge.logged-in { border-color: var(--green); color: var(--green); background: rgba(76,219,124,0.08); }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 500; display: flex; align-items: center; justify-content: center; }
+  .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px 32px; max-width: 420px; width: 90%; text-align: center; position: relative; }
+  .modal-close { position: absolute; top: 12px; right: 16px; background: none; border: none; color: var(--text2); font-size: 1.2rem; cursor: pointer; }
+  .modal-close:hover { color: #fff; }
+  .modal-box h3 { margin-bottom: 8px; font-size: 1.1rem; }
+  .modal-box .modal-sub { color: var(--text2); font-size: 0.8rem; margin-bottom: 18px; }
+
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--green); color: #000; padding: 10px 24px; border-radius: 20px; font-weight: 600; font-size: 0.85rem; z-index: 1000; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 768px) {
+    .app { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; padding: 12px; }
+    .sidebar-logo { padding-bottom: 8px; margin-bottom: 8px; }
+    .sidebar-logo h2 { font-size: 0.95rem; }
+    .sidebar-ep a { padding: 4px 12px 4px 16px; font-size: 0.7rem; }
+    .main { padding: 12px; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .ep-header { flex-wrap: wrap; }
+    .ep-actions { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <h2>PR 从0到精通</h2>
+      <div class="sub">B站 BV1MymTBpE3u · 80集</div>
+      <div style="margin-top:10px;">
+        <span class="login-badge" id="loginBadge" onclick="toggleLoginModal()">🔑 登录B站解锁1080P</span>
+      </div>
+    </div>
+    <div id="sidebarContent"></div>
+  </nav>
+
+  <div class="main" id="main">
+    <div id="fileWarning" style="display:none;background:rgba(252,168,92,0.12);border:1px solid rgba(252,168,92,0.3);border-radius:var(--radius);padding:14px 20px;margin-bottom:16px;font-size:0.85rem;">
+      ⚠️ 检测到从 <code>file://</code> 打开，B站内嵌播放器会被拦截。<br>
+      请运行 <b>start.bat</b> 启动本地服务器，然后访问 <a href="http://localhost:8081/pr-learning-tracker.html" style="color:var(--accent2)">http://localhost:8081/pr-learning-tracker.html</a>
+    </div>
+    <div class="stats-row" id="statsRow"></div>
+    <div class="total-progress" id="totalProgress"></div>
+    <div id="episodesArea"></div>
+    <div style="padding:40px;text-align:center;color:var(--text2);font-size:0.78rem;">学习进度自动保存 · 截图验证存储在本地</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<div class="modal-overlay" id="loginModal" style="display:none;">
+  <div class="modal-box" style="max-width:500px;">
+    <button class="modal-close" onclick="closeLoginModal()">✕</button>
+    <h3>🔑 设置B站Cookie获取1080P</h3>
+    <div class="modal-sub">B站 1080P 高清流需要登录凭证，请手动粘贴Cookie</div>
+    <div style="text-align:left;margin:12px 0;font-size:0.75rem;color:var(--text2);line-height:1.8;">
+      <b>如何获取：</b><br>
+      1. 打开 <a href="https://www.bilibili.com" target="_blank" style="color:var(--accent2)">bilibili.com</a> 并登录（<b style="color:#fb7299">建议使用大会员账号</b>）<br>
+      2. 按 <b>F12</b> → <b>Application</b>（应用程序）→ <b>Cookies</b> → 选 <b>bilibili.com</b><br>
+      3. 找到 <b>SESSDATA</b> 一行，复制它的 <b>Value</b>（包含%等特殊字符的完整值）<br>
+      4. 粘贴到下方输入框并保存<br>
+      <span style="color:var(--orange)">⚠️ 注意：1080P通常需要大会员权限，部分视频可能只有720P</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin:12px 0;">
+      <input type="text" id="cookieInput" placeholder="粘贴 SESSDATA 的值到这里..." style="padding:10px 14px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:0.82rem;width:100%;box-sizing:border-box;">
+      <div style="display:flex;gap:8px;">
+        <button class="btn primary" style="flex:1;justify-content:center;padding:10px;" onclick="saveBiliCookie()">💾 保存Cookie</button>
+        <button class="btn" style="justify-content:center;padding:10px;" onclick="checkLoginAndUpdate()">🔍 检测是否生效</button>
+        <button class="btn danger" style="justify-content:center;" onclick="clearBiliCookie()">🗑 清除</button>
+      </div>
+    </div>
+    <div id="loginStatusMsg" style="font-size:0.82rem;margin-top:8px;"></div>
+  </div>
+</div>
+
+<script>
+const BVID = 'BV1MymTBpE3u';
+const STORE_KEY = 'pr_bili_data_v2';
+function getBiliCookie() { return localStorage.getItem('pr_bili_cookie') || ''; }
+function getBiliHeaders() { const c = getBiliCookie(); return c ? {'X-Bili-Cookie': c} : {}; }
+const EPISODE_GROUPS = [
+  { id:'intro', icon:'📖', name:'通关指南 & 零基础学剪辑', desc:'从安装到第一个成品', episodes:[
+    {page:1,title:'岁岁的剪辑通关指南',dur:'2:48'},{page:2,title:'PR2025安装及首选项',dur:'8:35'},{page:3,title:'页面布局',dur:'8:17'},{page:4,title:'界面认识',dur:'5:47'},{page:5,title:'新建序列',dur:'8:59'},{page:6,title:'项目面板',dur:'7:51'},{page:7,title:'新建项',dur:'7:13'},{page:8,title:'新建项下',dur:'6:39'},{page:9,title:'时间轴',dur:'11:12'},{page:10,title:'源面板',dur:'10:59'},{page:11,title:'剪辑工具组',dur:'6:04'},{page:12,title:'工具栏上',dur:'7:47'},{page:13,title:'工具栏下',dur:'11:03'},{page:14,title:'基础案例剪辑',dur:'7:12'},{page:15,title:'转场与导出',dur:'7:27'}
+  ]},
+  { id:'career', icon:'💼', name:'影视后期全能课', desc:'PR+AE+C4D 与接单入门', episodes:[
+    {page:16,title:'PR案例实操-可乐广告制作',dur:'33:25'},{page:17,title:'AE软件认识及案例欣赏',dur:'4:54'},{page:18,title:'C4D软件认识及案例实操',dur:'10:34'},{page:19,title:'影视后期发展前景及接单渠道',dur:'32:31'},{page:20,title:'零基础系统课福利大放送',dur:'14:59'}
+  ]},
+  { id:'thinking', icon:'🧠', name:'思维篇', desc:'剪辑心理学与视听语言', episodes:[
+    {page:21,title:'剪辑心理学',dur:'18:43'},{page:22,title:'制作动机',dur:'10:12'},{page:23,title:'景别介绍',dur:'14:59'},{page:24,title:'基本句型',dur:'9:30'},{page:25,title:'叙事蒙太奇',dur:'11:08'},{page:26,title:'表现蒙太奇',dur:'8:12'},{page:27,title:'动接动静接静',dur:'8:26'},{page:28,title:'常见混剪作品分析',dur:'20:01'},{page:29,title:'剪辑结构',dur:'20:59'},{page:30,title:'镜头组接原则',dur:'11:24'}
+  ]},
+  { id:'practice', icon:'✂️', name:'练习题', desc:'19种转场和效果实战', episodes:[
+    {page:31,title:'缩放转场',dur:'3:22'},{page:32,title:'蒙版转场',dur:'1:46'},{page:33,title:'水墨转场',dur:'3:43'},{page:34,title:'黑边转场',dur:'1:42'},{page:35,title:'变速转场',dur:'2:10'},{page:36,title:'故障转场',dur:'2:48'},{page:37,title:'溶解转场',dur:'4:33'},{page:38,title:'光效转场',dur:'1:39'},{page:39,title:'燃烧转场',dur:'1:44'},{page:40,title:'分屏卡点',dur:'3:59'},{page:41,title:'侵蚀转场',dur:'2:02'},{page:42,title:'撕纸转场',dur:'1:34'},{page:43,title:'基础拉镜转场',dur:'5:20'},{page:44,title:'穿梭拉镜',dur:'3:51'},{page:45,title:'模糊拉镜',dur:'3:23'},{page:46,title:'扭曲拉镜',dur:'2:55'},{page:47,title:'变速倒放转场',dur:'10:04'},{page:48,title:'抖动转场',dur:'9:11'},{page:49,title:'钢琴卡点效果',dur:'10:09'}
+  ]},
+  { id:'advanced', icon:'🎬', name:'进阶篇', desc:'关键帧·蒙版·变速·多机位', episodes:[
+    {page:50,title:'运动属性调整',dur:'8:55'},{page:51,title:'关键帧动画',dur:'6:58'},{page:52,title:'空间与速度变化',dur:'10:07'},{page:53,title:'不透明度-蒙版',dur:'6:50'},{page:54,title:'不透明度-混合模式',dur:'5:45'},{page:55,title:'时间重映射-速度',dur:'10:57'},{page:56,title:'音量调整',dur:'6:44'},{page:57,title:'通道音量与声像调整',dur:'6:36'},{page:58,title:'语音转文字与一键剪气口',dur:'8:17'},{page:59,title:'效果与效果预设',dur:'8:44'},{page:60,title:'过渡效果',dur:'8:23'},{page:61,title:'变换与自动重构',dur:'6:04'},{page:62,title:'扭曲与时间',dur:'10:22'},{page:63,title:'杂色、模糊锐化与生成',dur:'7:36'},{page:64,title:'视频烧录与调整、过时',dur:'10:43'},{page:65,title:'视频过渡、透视和通道',dur:'7:26'},{page:66,title:'视频键控、颜色矫正及风格化',dur:'7:08'},{page:67,title:'多机位视图',dur:'8:30'}
+  ]},
+  { id:'audio', icon:'🎧', name:'音频篇', desc:'降噪·动态·混响·声音面板', episodes:[
+    {page:68,title:'降杂与恢复',dur:'11:32'},{page:69,title:'声音动态范围',dur:'7:57'},{page:70,title:'延迟、滤波器、镶边',dur:'11:27'},{page:71,title:'混响、宽度、变调',dur:'10:08'},{page:72,title:'基本声音面板-对话',dur:'11:34'},{page:73,title:'基本声音-音乐、效果、环境',dur:'6:54'}
+  ]},
+  { id:'color', icon:'🎨', name:'调色篇', desc:'Lumetri·风格化·橙青色调·磨皮', episodes:[
+    {page:74,title:'一级调色-颜色矫正',dur:'16:21'},{page:75,title:'二级调色-风格化调色',dur:'16:11'},{page:76,title:'热门电影感调色-橙青色调',dur:'11:29'},{page:77,title:'人物磨皮、美颜、美白',dur:'14:42'},{page:78,title:'looks插件详讲',dur:'21:48'},{page:79,title:'画质超清晰调色',dur:'11:52'},{page:80,title:'漫剪风格化调色',dur:'21:30'}
+  ]}
+];
+const PAGE_CIDS = {1:34657929126,2:34656815505,3:34656815579,4:34656879740,5:34656881796,6:34656946505,7:34657010886,8:34657010737,9:34657010989,10:34657011076,11:34657011261,12:34657208531,13:34657208606,14:34657208339,15:34657208625,16:34657337958,17:34657534426,18:34657536394,19:34657602815,20:34657930104,21:34657996745,22:34658058525,23:34658061647,24:34658127636,25:34658192666,26:34658257793,27:34658258014,28:34658258294,29:34658258623,30:34658324451,31:34658387945,32:34658388590,33:34658388964,34:34658389453,35:34658389804,36:34658451888,37:34658451622,38:34658453198,39:34658453510,40:34658453566,41:34658454373,42:34658454303,43:34658454598,44:34658517267,45:34658518112,46:34658518857,47:34658519532,48:34658519913,49:34658519966,50:34658520100,51:34658520122,52:34658519768,53:34658520237,54:34658520179,55:34658520310,56:34658520477,57:34658520610,58:34658520518,59:34658520783,60:34658520829,61:34658520726,62:34658520569,63:34658582567,64:34658520912,65:34658582634,66:34658582657,67:34658582721,68:34658521075,69:34658582862,70:34658582887,71:34658582983,72:34658582772,73:34658583049,74:34658583151,75:34658584189,76:34658585986,77:34658648166,78:34658648884,79:34658650410,80:34658651448};
+
+// ============ STORAGE ============
+function loadData() {
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) return JSON.parse(raw); } catch(e) {}
+  return {};
+}
+function saveData(data) { try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch(e) {} }
+function getEpKey(groupId, page) { return groupId + '_' + page; }
+function isEpDone(data, groupId, page) { return !!(data[getEpKey(groupId, page)] && data[getEpKey(groupId, page)].done); }
+function getEpProof(data, groupId, page) { const d = data[getEpKey(groupId, page)]; return d ? d.proof || null : null; }
+function markEpDone(groupId, page, proof) { const data = loadData(); data[getEpKey(groupId, page)] = { done: true, proof: proof || null, ts: Date.now() }; saveData(data); }
+function markEpUndone(groupId, page) { const data = loadData(); delete data[getEpKey(groupId, page)]; saveData(data); }
+
+function countProgress() {
+  const data = loadData(); let total = 0, done = 0;
+  EPISODE_GROUPS.forEach(g => g.episodes.forEach(ep => { total++; if (isEpDone(data, g.id, ep.page)) done++; }));
+  return { total, done };
+}
+function groupProgress(group) {
+  const data = loadData(); let total = group.episodes.length, done = 0;
+  group.episodes.forEach(ep => { if (isEpDone(data, group.id, ep.page)) done++; });
+  return { total, done };
+}
+
+// ============ RENDER ============
+function renderStats() {
+  const { total, done } = countProgress(); const pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-box"><div class="val accent">${done}<span style="font-size:0.8rem">/${total}</span></div><div class="lbl">已完成</div></div>
+    <div class="stat-box"><div class="val" style="color:var(--accent2)">${pct}%</div><div class="lbl">总进度</div></div>
+    <div class="stat-box"><div class="val" style="color:var(--orange)">${total-done}</div><div class="lbl">剩余集数</div></div>
+    <div class="stat-box"><div class="val" style="color:var(--green)">${total}</div><div class="lbl">全部集数</div></div>`;
+  document.getElementById('totalProgress').innerHTML = `
+    <div class="ring" style="--pct:${pct}%"><div class="ring-inner">${pct}%</div></div>
+    <div class="info"><div class="title">B站教程跟学进度 · BV1MymTBpE3u</div>
+    <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
+    <div style="font-size:0.72rem;color:var(--text2);margin-top:4px">${done} 集已完成，还剩 ${total-done} 集</div></div>`;
+}
+
+function renderSidebar() {
+  const data = loadData(); let html = '';
+  EPISODE_GROUPS.forEach(group => {
+    const { total, done } = groupProgress(group);
+    const dotClass = done === total ? 'all-done' : done > 0 ? 'partial' : '';
+    html += `<div class="sidebar-group open">
+      <div class="sidebar-group-title" onclick="this.parentElement.classList.toggle('open')">
+        <span class="done-dot ${dotClass}"></span> ${group.icon} ${group.name}
+        <span style="margin-left:auto;font-size:0.65rem;opacity:0.7">${done}/${total}</span></div>`;
+    group.episodes.forEach(ep => {
+      const done = isEpDone(data, group.id, ep.page);
+      html += `<div class="sidebar-ep"><a href="#ep-${group.id}-${ep.page}" class="${done ? 'done' : ''}" onclick="scrollToEp('${group.id}',${ep.page})">
+        <span class="ep-check">${done ? '✓' : ''}</span> P${ep.page} ${ep.title}</a></div>`;
+    });
+    html += '</div>';
+  });
+  document.getElementById('sidebarContent').innerHTML = html;
+}
+
+function renderEpisodes() {
+  const data = loadData(); let html = ''; let globalIdx = 0;
+  const cookieOk = localStorage.getItem('pr_bili_cookie_verified') === '1' && getBiliCookie();
+
+  EPISODE_GROUPS.forEach(group => {
+    const { total, done } = groupProgress(group);
+    html += `<div class="group-section open" id="grp-${group.id}">
+      <div class="group-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="g-icon">${group.icon}</span><div class="g-info"><div class="g-name">${group.name}</div><div class="g-desc">${group.desc}</div></div>
+        <div class="g-count">${done}/${total} 完成</div><span class="g-chevron">▼</span></div>
+      <div class="group-body">`;
+
+    group.episodes.forEach(ep => {
+      globalIdx++; const key = getEpKey(group.id, ep.page);
+      const done = isEpDone(data, group.id, ep.page);
+      const proof = getEpProof(data, group.id, ep.page);
+
+      html += `<div class="ep-card${done ? ' done' : ''} current-ep" id="ep-${group.id}-${ep.page}">
+        <div class="ep-header">
+          <div class="ep-num">${done ? '✓' : globalIdx}</div>
+          <div class="ep-title-section"><div class="ep-title">P${ep.page} · ${ep.title}</div><div class="ep-meta">⏱ ${ep.dur}</div></div>
+          <div class="ep-actions">
+            <button class="btn" onclick="toggleVideo(this,'${group.id}',${ep.page})">📺 展开播放</button>
+            <button class="btn hd" onclick="load1080p('${group.id}',${ep.page})">${cookieOk ? '🎬 1080P播放' : '🔥 1080P直连'}</button>
+            <button class="btn ${done ? 'success' : ''}" id="btn-${key}" onclick="document.getElementById('upload-${key}').click()">${done ? '✓ 已完成' : '📷 完成打卡'}</button>
+            ${done ? '<button class="btn danger" onclick="undoEp(\''+group.id+'\','+ep.page+')">↩ 撤销</button>' : ''}
+          </div>
+        </div>
+        <div class="video-wrapper" style="display:none" id="video-${key}">
+          <div class="video-wrap" id="iframe-${key}"><iframe src="" data-src="https://player.bilibili.com/player.html?bvid=${BVID}&page=${ep.page}&autoplay=0&highQuality=1&danmaku=0&as_wide=1" allowfullscreen loading="lazy" referrerpolicy="origin"></iframe></div>
+          <div class="native-player" id="native-${key}"><video controls crossorigin="anonymous"></video><audio></audio><div class="native-info"></div></div>
+          <div class="player-loading" id="load-${key}"><span>⏳</span> 正在获取1080P视频流...</div>
+          <div class="quality-bar">
+            <span>${cookieOk ? '✅' : '⚠️'}</span>
+            <span>${cookieOk ? '1080P已就绪，点击' : '点击'} <b style="color:#ff0;">${cookieOk ? '🎬 1080P播放' : '🔥 1080P直连'}</b> ${cookieOk ? '即可观看高清视频' : '获取视频流（需先设置Cookie）'}</span>
+            <span style="margin-left:auto;font-size:0.72rem;${cookieOk ? 'color:var(--green)' : 'color:var(--orange)'}">${cookieOk ? '✅ 1080P已解锁' : '⚠️ 点击左侧设置Cookie'}</span>
+          </div>
+        </div>
+        <div class="upload-zone" id="uploadZone-${key}" style="${done ? 'display:none' : ''}">
+          <label for="upload-${key}" style="cursor:pointer;display:block"><div class="uz-icon">📸</div><div class="uz-text">截图或拍摄完成画面</div><div class="uz-hint">点击上传截图 · AI 自动验证</div></label>
+          <input type="file" id="upload-${key}" accept="image/*" capture="environment" onchange="handleUpload(this,'${group.id}',${ep.page})">
+        </div>
+        <div class="ai-result" id="aiResult-${key}"></div>
+        ${proof ? '<img src="'+proof+'" class="proof-thumb show" alt="学习证明">' : ''}
+      </div>`;
+    });
+    html += '</div></div>';
+  });
+  document.getElementById('episodesArea').innerHTML = html;
+}
+
+// ============ VIDEO ============
+function toggleVideo(btn, groupId, page) {
+  const key = getEpKey(groupId, page); const wrapper = document.getElementById('video-' + key);
+  const iframe = wrapper.querySelector('iframe');
+  if (wrapper.style.display === 'none') {
+    wrapper.style.display = 'block';
+    if (!iframe.src || iframe.src === window.location.href) iframe.src = iframe.dataset.src;
+    btn.textContent = '📺 收起'; btn.style.borderColor = 'var(--accent)';
+  } else {
+    wrapper.style.display = 'none';
+    btn.textContent = '📺 展开播放'; btn.style.borderColor = '';
+  }
+}
+
+// ============ 1080P NATIVE PLAYER ============
+async function load1080p(groupId, page) {
+  const cid = PAGE_CIDS[page]; if (!cid) { toast('❌ 未找到视频CID'); return; }
+  const key = getEpKey(groupId, page); const wrapper = document.getElementById('video-' + key);
+
+  // Pause and reset all other videos first
+  document.querySelectorAll('.native-player').forEach(function(player) {
+    var playerId = player.id;
+    if (playerId && playerId !== 'native-' + key) {
+      var v = player.querySelector('video');
+      if (v) {
+        v.onerror = null; // Remove error handler before clearing
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+      }
+      // Hide the entire player wrapper
+      var wrapperId = playerId.replace('native-', 'video-');
+      var wrapper = document.getElementById(wrapperId);
+      if (wrapper) wrapper.style.display = 'none';
+    }
+  });
+
+  wrapper.style.display = 'block';
+  const loadEl = document.getElementById('load-' + key); if (loadEl) loadEl.style.display = 'flex';
+  const nativePlayer = document.getElementById('native-' + key); if (nativePlayer) nativePlayer.style.display = 'block';
+  const iframeWrap = document.getElementById('iframe-' + key); if (iframeWrap) iframeWrap.style.display = 'none';
+
+  const cookieOk = localStorage.getItem('pr_bili_cookie_verified') === '1' && getBiliCookie();
+  const qn = cookieOk ? '80' : '64';
+
+  // First, check quality via API (fnval=4048=DASH全特性, platform=pc 才能拿到1080P)
+  try {
+    const apiUrl = '/api/bili/x/player/playurl?bvid=' + BVID + '&cid=' + cid + '&qn=' + qn + '&fnval=4048&fnver=0&platform=pc&fourk=1&high_quality=1';
+    const resp = await fetch(apiUrl, { headers: getBiliHeaders() });
+    const data = await resp.json();
+    if (loadEl) loadEl.style.display = 'none';
+
+    if (data.code === 0 && data.data) {
+      const qnMap = {116:'1080P60',112:'1080P+',80:'1080P',74:'720P60',64:'720P',32:'480P',16:'360P'};
+      const actualQn = qnMap[data.data.quality] || (data.data.quality + 'P');
+      const acceptQn = (data.data.accept_quality || []).map(function(q){return qnMap[q]||q;}).join(', ');
+
+      // Update quality bar
+      const qualityBar = wrapper.querySelector('.quality-bar');
+      const has1080p = data.data.accept_quality && data.data.accept_quality.some(function(q){ return q >= 80; });
+      const cookieVerified = localStorage.getItem('pr_bili_cookie_verified') === '1';
+
+      if (qualityBar) {
+        let statusMsg = '';
+        if (!has1080p && cookieVerified) {
+          statusMsg = '<span style="color:var(--orange)">⚠️ 此视频UP主上传时只有720P，非Cookie问题</span>';
+        } else if (!has1080p && !cookieVerified) {
+          statusMsg = '<span style="color:var(--orange)">⚠️ 未登录 或 视频仅720P</span>';
+        } else if (has1080p && cookieVerified) {
+          statusMsg = '<span style="color:var(--green)">✅ 1080P可用（大会员）</span>';
+        } else {
+          statusMsg = '<span style="color:var(--orange)">✅ 1080P可用（需登录大会员）</span>';
+        }
+        qualityBar.innerHTML = '<span>' + (has1080p ? '✅' : '⚠️') + '</span>' +
+          '<span>当前画质: <b style="color:#ff0;">' + actualQn + '</b> · 可获取: ' + acceptQn + '</span>' +
+          '<span style="margin-left:auto;font-size:0.72rem;">' + statusMsg + '</span>';
+      }
+
+      // Check format: DASH (separate video/audio) or durl (single MP4)
+      const hasDash = data.data.dash && data.data.dash.video && data.data.dash.video.length > 0;
+      const hasDurl = data.data.durl && data.data.durl.length > 0;
+
+      const video = nativePlayer.querySelector('video');
+      const audio = nativePlayer.querySelector('audio');
+
+      // Reset video element
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+
+      if (hasDash) {
+        // DASH format: separate video and audio streams
+        // 选择最高画质的视频流（id越大画质越高: 116=1080P60, 80=1080P, 64=720P）
+        const videoStreams = data.data.dash.video.slice().sort(function(a, b){ return (b.id||0) - (a.id||0); });
+        const videoStream = videoStreams[0];
+        const videoUrl = videoStream.baseUrl || videoStream.base_url;
+        const videoQnId = videoStream.id;
+        const realQn = qnMap[videoQnId] || (videoQnId + 'P');
+        const audioStreams = data.data.dash.audio || [];
+        // 选最高码率的音频流
+        const audioStream = audioStreams.slice().sort(function(a, b){ return (b.bandwidth||0) - (a.bandwidth||0); })[0];
+        const audioUrl = audioStream ? (audioStream.baseUrl || audioStream.base_url) : null;
+
+        console.log('[Video] DASH - video qn=' + realQn + ' (id=' + videoQnId + '), audio=' + (audioUrl ? 'yes' : 'no'));
+
+        const proxiedVideo = '/api/bili/stream?url=' + encodeURIComponent(videoUrl);
+        const proxiedAudio = audioUrl ? '/api/bili/stream?url=' + encodeURIComponent(audioUrl) : null;
+
+        video.muted = false;
+        video.setAttribute('playsinline', '');
+        video.removeAttribute('autoplay');
+        video.onerror = function(e){
+          console.error('[Video Error]', e, video.error);
+          nativePlayer.querySelector('.native-info').innerHTML = '❌ 视频加载失败（错误: ' + (video.error ? video.error.code : 'unknown') + '）<br>请重试或<a href="#" onclick="toggleLoginModal()" style="color:var(--accent2)">检查Cookie</a>';
+        };
+
+        // 视频音频同步播放
+        if (proxiedAudio) {
+          audio.src = proxiedAudio;
+          audio.load();
+          // 同步播放/暂停/seek
+          video.onplay = function(){ audio.currentTime = video.currentTime; audio.play().catch(function(e){ console.error('[Audio] play error', e); }); };
+          video.onpause = function(){ audio.pause(); };
+          video.onseeking = function(){ audio.currentTime = video.currentTime; };
+          video.onseeked = function(){ audio.currentTime = video.currentTime; };
+          video.onratechange = function(){ audio.playbackRate = video.playbackRate; };
+          video.onvolumechange = function(){ audio.volume = video.volume; audio.muted = video.muted; };
+          // 周期性微调防漂移
+          video.ontimeupdate = function(){
+            if (Math.abs(audio.currentTime - video.currentTime) > 0.3) {
+              audio.currentTime = video.currentTime;
+            }
+          };
+          video.oncanplay = function(){
+            nativePlayer.querySelector('.native-info').innerHTML = '✅ 播放中 · 画质: <b>' + realQn + '</b> · 可获取: ' + acceptQn + ' <span style="font-size:0.7rem;color:var(--green)">(DASH 视频+音频同步)</span>';
+          };
+        } else {
+          video.muted = true;
+          video.oncanplay = function(){
+            nativePlayer.querySelector('.native-info').innerHTML = '✅ 播放中 · 画质: <b>' + realQn + '</b> · 可获取: ' + acceptQn + ' <span style="font-size:0.7rem;color:var(--orange)">(无音频流)</span>';
+          };
+        }
+        video.onloadstart = function(){ console.log('[Video] Loading DASH stream...'); };
+
+        nativePlayer.querySelector('.native-info').innerHTML = '⏳ 加载 ' + realQn + ' 高清视频...';
+        nativePlayer.style.display = 'block';
+        video.src = proxiedVideo;
+        video.style.display = '';
+        video.load();
+
+      } else if (hasDurl) {
+        // durl format: single MP4 file
+        const streamUrl = '/api/bili/stream/play?bvid=' + BVID + '&cid=' + cid + '&qn=' + qn + '&ck=' + encodeURIComponent(getBiliCookie()) + '&fnval=0&fourk=1';
+
+        video.muted = true;
+        video.setAttribute('playsinline', '');
+        video.setAttribute('autoplay', '');
+        video.onerror = function(e){
+          console.error('[Video Error]', e, video.error);
+          nativePlayer.querySelector('.native-info').innerHTML = '❌ 视频加载失败（错误: ' + (video.error ? video.error.code : 'unknown') + '）<br>请重试';
+        };
+        video.oncanplay = function(){
+          nativePlayer.querySelector('.native-info').innerHTML = '✅ 播放中 · 画质: ' + actualQn + ' · 可获取: ' + acceptQn + ' <span style="font-size:0.7rem;color:var(--text2)">(已静音，点击音量图标取消)</span>';
+        };
+
+        nativePlayer.querySelector('.native-info').innerHTML = '⏳ 加载中... 画质: ' + actualQn;
+        nativePlayer.style.display = 'block';
+        video.src = streamUrl;
+        video.style.display = '';
+        video.load();
+        video.play().catch(function(){});
+      } else {
+        nativePlayer.querySelector('.native-info').innerHTML = '❌ 无可用视频流';
+      }
+    } else {
+      nativePlayer.querySelector('.native-info').innerHTML = '❌ ' + (data.message || '获取视频失败') + '<br><a href="#" onclick="toggleLoginModal()" style="color:var(--accent2)">设置Cookie</a>';
+    }
+  } catch(e) {
+    if (loadEl) loadEl.style.display = 'none';
+    nativePlayer.querySelector('.native-info').innerHTML = '❌ 请求失败: ' + e.message + '<br><a href="#" onclick="toggleLoginModal()" style="color:var(--accent2)">设置Cookie</a>';
+  }
+}
+
+// ============ B站 COOKIE 管理 ============
+function toggleLoginModal() {
+  const m = document.getElementById('loginModal');
+  m.style.display = (m.style.display === 'flex') ? 'none' : 'flex';
+  const saved = getBiliCookie();
+  if (saved) document.getElementById('cookieInput').value = saved;
+}
+function closeLoginModal() { document.getElementById('loginModal').style.display = 'none'; }
+
+function normalizeCookie(raw) {
+  let v = raw.trim();
+  if (!v) return '';
+  // Remove any "SESSDATA=" prefix if user accidentally copied it
+  if (v.startsWith('SESSDATA=')) {
+    v = v.substring(9);
+  }
+  // The cookie value itself (will be prefixed as SESSDATA= when sent to server)
+  return v;
+}
+function saveBiliCookie() {
+  const val = document.getElementById('cookieInput').value.trim();
+  if (!val) { toast('⚠️ 请粘贴 Cookie 值'); return; }
+  const cookie = normalizeCookie(val);
+  // Store just the value, server will add SESSDATA= prefix
+  localStorage.setItem('pr_bili_cookie', cookie);
+  document.getElementById('cookieInput').value = cookie;
+  document.getElementById('loginStatusMsg').innerHTML = '<span style="color:var(--green)">✅ Cookie 已保存（' + cookie.substring(0, 20) + '...），正在验证...</span>';
+  updateLoginBadge(true);
+  renderEpisodes();
+  checkLoginAndUpdate();
+}
+function clearBiliCookie() {
+  localStorage.removeItem('pr_bili_cookie');
+  document.getElementById('cookieInput').value = '';
+  document.getElementById('loginStatusMsg').innerHTML = '<span style="color:var(--text2)">Cookie 已清除</span>';
+  updateLoginBadge(false);
+  renderEpisodes();
+}
+
+async function checkLoginAndUpdate() {
+  const cookie = getBiliCookie();
+  if (!cookie) {
+    document.getElementById('loginStatusMsg').innerHTML = '<span style="color:var(--orange)">⚠️ 请先粘贴 SESSDATA Cookie（需要包含 % 或 = 等字符的完整值）</span>';
+    updateLoginBadge(false);
+    return;
+  }
+  const msg = document.getElementById('loginStatusMsg');
+  msg.innerHTML = '<span style="color:var(--orange)">🔍 检测中（Cookie: ' + cookie.substring(0, 25) + '...）...</span>';
+  try {
+    const resp = await fetch('/api/bili/x/web-interface/nav', { headers: getBiliHeaders() });
+    const data = await resp.json();
+    if (data.code === 0 && data.data && data.data.isLogin) {
+      localStorage.setItem('pr_bili_cookie_verified', '1');
+      updateLoginBadge(true);
+
+      // 检查会员状态
+      const vipType = data.data.vipType || 0;
+      const vipStatus = data.data.vipStatus || 0;
+      const isVip = vipType === 2 && vipStatus === 1;
+      const vipText = isVip ? '<b style="color:#fb7299">【大会员】</b>' : '<span style="color:var(--orange)">【普通用户】</span>';
+
+      msg.innerHTML = '<span style="color:var(--green)">✅ 验证成功！' + data.data.uname + ' ' + vipText + '</span>' +
+        (isVip ? '<div style="margin-top:6px;font-size:0.75rem;color:var(--text2)">✅ 大会员已解锁，可观看1080P</div>' :
+         '<div style="margin-top:6px;font-size:0.75rem;color:var(--orange)">⚠️ 注意：B站1080P通常需要大会员权限，部分视频可能仍为720P</div>');
+
+      setTimeout(() => { closeLoginModal(); toast('✅ 登录成功 - ' + data.data.uname + (isVip ? ' (大会员)' : '')); renderEpisodes(); }, 1500);
+    } else if (data.code === -101) {
+      localStorage.removeItem('pr_bili_cookie_verified');
+      updateLoginBadge(false);
+      msg.innerHTML = '<span style="color:var(--red)">❌ Cookie 过期或无效（code=-101）。请重新复制完整的 SESSDATA 值</span>';
+    } else {
+      localStorage.removeItem('pr_bili_cookie_verified');
+      updateLoginBadge(false);
+      msg.innerHTML = '<span style="color:var(--red)">❌ 验证失败（code=' + data.code + '）。请确认复制的是完整的 SESSDATA 值（通常包含百分号%和字母数字）</span>';
+    }
+  } catch(e) {
+    msg.innerHTML = '<span style="color:var(--red)">❌ 网络错误: ' + e.message + '</span>';
+  }
+}
+
+function updateLoginBadge(ok) {
+  const badge = document.getElementById('loginBadge');
+  const verified = localStorage.getItem('pr_bili_cookie_verified') === '1';
+  if (verified) {
+    badge.textContent = '✅ 1080P已解锁';
+    badge.className = 'login-badge logged-in';
+  } else if (getBiliCookie()) {
+    badge.textContent = '⚠️ Cookie未验证';
+    badge.className = 'login-badge';
+  } else {
+    badge.textContent = '🔑 设置Cookie解锁1080P';
+    badge.className = 'login-badge';
+  }
+}
+
+function checkLoginState() {
+  const verified = localStorage.getItem('pr_bili_cookie_verified') === '1';
+  const cookie = getBiliCookie();
+  updateLoginBadge(verified && cookie);
+}
+
+// ============ AI UPLOAD & DETECTION ============
+function handleUpload(input, groupId, page) {
+  const file = input.files[0]; if (!file) return;
+  const key = getEpKey(groupId, page); const aiDiv = document.getElementById('aiResult-' + key);
+  aiDiv.className = 'ai-result checking'; aiDiv.innerHTML = '<span>🔍</span><div class="ai-info"><div class="ai-title">AI 检测中...</div><div class="ai-detail">正在分析截图内容</div></div>'; aiDiv.style.display = 'flex';
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const result = aiDetect(img); const thumbData = resizeThumb(img, 300);
+      if (result.pass) {
+        aiDiv.className = 'ai-result pass show';
+        aiDiv.innerHTML = '<img src="'+thumbData+'" alt="上传截图"><div class="ai-info"><div class="ai-title" style="color:var(--green)">✅ AI 检测通过</div><div class="ai-detail">置信度 '+result.confidence+'% · '+result.reason+'</div></div>';
+        markEpDone(groupId, page, thumbData); toast('✅ 打卡成功！');
+      } else {
+        aiDiv.className = 'ai-result fail show';
+        aiDiv.innerHTML = '<img src="'+thumbData+'" alt="上传截图"><div class="ai-info"><div class="ai-title" style="color:var(--red)">❌ 检测未通过</div><div class="ai-detail">'+result.reason+' · 请重新上传</div></div><button class="btn" onclick="retryUpload(\''+groupId+'\','+page+')">重试</button>';
+        toast('❌ 请上传完成学习的截图');
+      }
+      renderAll();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file); input.value = '';
+}
+
+function aiDetect(img) {
+  const canvas = document.createElement('canvas'); const maxDim = 400; const scale = Math.min(maxDim / img.width, maxDim / img.height);
+  canvas.width = img.width * scale; canvas.height = img.height * scale; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height); const pixels = imageData.data;
+  let totalSamples = 0, rSum = 0, gSum = 0, bSum = 0, rVals = [], gVals = [], bVals = [];
+  for (let i = 0; i < pixels.length; i += 16) {
+    const r = pixels[i], g = pixels[i+1], b = pixels[i+2]; rSum += r; gSum += g; bSum += b; rVals.push(r); gVals.push(g); bVals.push(b); totalSamples++;
+  }
+  if (totalSamples < 100) return { pass: false, reason: '图片分辨率过低', confidence: 0 };
+  const rMean = rSum / totalSamples, gMean = gSum / totalSamples, bMean = bSum / totalSamples;
+  let rVar = 0, gVar = 0, bVar = 0;
+  for (let i = 0; i < totalSamples; i++) { rVar += (rVals[i] - rMean) ** 2; gVar += (gVals[i] - gMean) ** 2; bVar += (bVals[i] - bMean) ** 2; }
+  rVar /= totalSamples; gVar /= totalSamples; bVar /= totalSamples; const avgVariance = (rVar + gVar + bVar) / 3;
+  const avgBrightness = (rMean + gMean + bMean) / 3;
+  let edgePixels = 0;
+  for (let y = 1; y < canvas.height - 1; y++) {
+    for (let x = 1; x < canvas.width - 1; x++) {
+      const idx = (y * canvas.width + x) * 4, idxUp = ((y-1) * canvas.width + x) * 4, idxLeft = (y * canvas.width + (x-1)) * 4;
+      const diffUp = Math.abs(pixels[idx] - pixels[idxUp]) + Math.abs(pixels[idx+1] - pixels[idxUp+1]) + Math.abs(pixels[idx+2] - pixels[idxUp+2]);
+      const diffLeft = Math.abs(pixels[idx] - pixels[idxLeft]) + Math.abs(pixels[idx+1] - pixels[idxLeft+1]) + Math.abs(pixels[idx+2] - pixels[idxLeft+2]);
+      if (diffUp + diffLeft > 60) edgePixels++;
+    }
+  }
+  const edgeRatio = edgePixels / (canvas.width * canvas.height);
+  const checks = [
+    { pass: avgVariance > 80, name: '色彩丰富度' },
+    { pass: avgBrightness > 15, name: '亮度' },
+    { pass: avgBrightness < 240, name: '不过曝' },
+    { pass: edgeRatio > 0.004, name: '内容检测' }
+  ];
+  const passed = checks.filter(c => c.pass).length; const confidence = Math.round(passed / checks.length * 100);
+  if (confidence >= 75) return { pass: true, confidence, reason: '色彩方差='+Math.round(avgVariance)+' 亮度='+Math.round(avgBrightness) };
+  if (avgVariance <= 80) return { pass: false, confidence, reason: '图片内容单一，请上传PR操作界面截图' };
+  if (avgBrightness <= 15) return { pass: false, confidence, reason: '图片过暗' };
+  if (avgBrightness >= 240) return { pass: false, confidence, reason: '图片过亮或空白' };
+  return { pass: false, confidence, reason: '未检测到有效内容' };
+}
+function resizeThumb(img, maxW) { const canvas = document.createElement('canvas'); const scale = Math.min(1, maxW / img.width); canvas.width = img.width * scale; canvas.height = img.height * scale; canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height); return canvas.toDataURL('image/jpeg', 0.6); }
+function retryUpload(groupId, page) { const key = getEpKey(groupId, page); document.getElementById('aiResult-' + key).className = 'ai-result'; document.getElementById('aiResult-' + key).style.display = 'none'; document.getElementById('uploadZone-' + key).style.display = ''; }
+function undoEp(groupId, page) { if (!confirm('确定撤销此集的学习记录？')) return; markEpUndone(groupId, page); renderAll(); toast('已撤销'); }
+
+// ============ UTILS ============
+function scrollToEp(groupId, page) { const el = document.getElementById('ep-' + groupId + '-' + page); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show'; setTimeout(() => { t.className = 'toast'; }, 2000); }
+
+function renderAll() {
+  renderStats(); renderSidebar(); renderEpisodes();
+  if (window.location.protocol === 'file:') document.getElementById('fileWarning').style.display = 'block';
+  checkLoginState();
+}
+
+// 页面加载时自动登录验证
+async function autoLoginCheck() {
+  const cookie = getBiliCookie();
+  if (cookie) {
+    console.log('[Auto Login] 检测到已保存的Cookie，正在验证...');
+    const verified = localStorage.getItem('pr_bili_cookie_verified');
+    if (verified !== '1') {
+      // Cookie存在但未验证，自动验证
+      try {
+        const resp = await fetch('/api/bili/x/web-interface/nav', { headers: getBiliHeaders() });
+        const data = await resp.json();
+        if (data.code === 0 && data.data && data.data.isLogin) {
+          localStorage.setItem('pr_bili_cookie_verified', '1');
+          updateLoginBadge(true);
+
+          const vipType = data.data.vipType || 0;
+          const vipStatus = data.data.vipStatus || 0;
+          const isVip = vipType === 2 && vipStatus === 1;
+
+          console.log('[Auto Login] ✅ 自动验证成功！用户: ' + data.data.uname + (isVip ? ' (大会员)' : ' (普通)'));
+          toast('✅ 自动登录成功 - ' + data.data.uname + (isVip ? ' 🎖️' : ''));
+
+          if (!isVip) {
+            setTimeout(() => {
+              toast('⚠️ 当前为普通账号，1080P需要大会员');
+            }, 2500);
+          }
+
+          renderEpisodes(); // 重新渲染以更新1080P按钮状态
+        } else if (data.code === -101) {
+          localStorage.removeItem('pr_bili_cookie_verified');
+          updateLoginBadge(false);
+          console.log('[Auto Login] ❌ Cookie已过期，请重新设置');
+          setTimeout(() => {
+            if (confirm('检测到B站Cookie已过期，是否现在重新设置以解锁1080P？')) {
+              toggleLoginModal();
+            }
+          }, 1000);
+        } else {
+          localStorage.removeItem('pr_bili_cookie_verified');
+          updateLoginBadge(false);
+          console.log('[Auto Login] ❌ Cookie验证失败 (code=' + data.code + ')');
+        }
+      } catch(e) {
+        console.log('[Auto Login] ⚠️ 验证请求失败: ' + e.message);
+      }
+    } else {
+      console.log('[Auto Login] ✅ Cookie已验证，1080P已解锁');
+      // 即使已验证，也提示一下可能需要大会员
+      setTimeout(() => {
+        toast('ℹ️ 已登录 - 1080P需要大会员权限');
+      }, 1000);
+    }
+  } else {
+    console.log('[Auto Login] ℹ️ 未检测到Cookie，720P模式');
+  }
+}
+
+renderAll();
+// 延迟500ms后自动检测登录状态，确保页面已完全渲染
+setTimeout(autoLoginCheck, 500);
+</script>
+</body>
+</html>
